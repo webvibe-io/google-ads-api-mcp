@@ -2,9 +2,17 @@ export type OutputFormat = 'json' | 'table' | 'csv';
 
 type Row = Record<string, unknown>;
 
-function escapeCsvCell(value: unknown): string {
+function stringify(value: unknown): string {
   if (value === null || value === undefined) return '';
-  const str = String(value);
+  if (typeof value === 'string') return value;
+  if (typeof value === 'number' || typeof value === 'boolean' || typeof value === 'bigint') {
+    return String(value);
+  }
+  return JSON.stringify(value);
+}
+
+function escapeCsvCell(value: unknown): string {
+  const str = stringify(value);
   if (/[",\n]/.test(str)) {
     return `"${str.replace(/"/g, '""')}"`;
   }
@@ -25,14 +33,14 @@ function toTable(rows: Row[]): string {
   if (rows.length === 0) return '(no rows)';
   const headers = Object.keys(rows[0]);
   const widths = headers.map((h) =>
-    Math.max(h.length, ...rows.map((r) => String(r[h] ?? '').length)),
+    Math.max(h.length, ...rows.map((r) => stringify(r[h]).length)),
   );
   const formatRow = (cells: string[]) =>
     cells.map((c, i) => c.padEnd(widths[i])).join(' | ');
   const headerLine = formatRow(headers);
   const separator = widths.map((w) => '-'.repeat(w)).join('-+-');
   const dataLines = rows.map((row) =>
-    formatRow(headers.map((h) => String(row[h] ?? ''))),
+    formatRow(headers.map((h) => stringify(row[h]))),
   );
   return [headerLine, separator, ...dataLines].join('\n');
 }
