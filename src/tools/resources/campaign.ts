@@ -53,7 +53,10 @@ async function handleAction(deps: Deps, input: Input): Promise<unknown> {
         if (!input.resource_name) {
           throw new Error('action=get requires resource_name');
         }
-        const id = input.resource_name.split('/').pop();
+        const id = input.resource_name.split('/').pop() ?? '';
+        if (!/^\d+$/.test(id)) {
+          throw new Error(`Invalid resource_name: cannot extract numeric id from "${input.resource_name}"`);
+        }
         const rows = await customer.query(
           `SELECT ${SELECT_FIELDS.join(', ')} FROM campaign WHERE campaign.id = ${id}`,
         );
