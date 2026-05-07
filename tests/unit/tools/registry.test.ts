@@ -6,7 +6,7 @@ const readOnlyTool: ToolDefinition = {
   name: 'read_only_tool',
   description: 'Reads stuff',
   inputSchema: z.object({ x: z.string() }),
-  handler: async () => ({ ok: true }),
+  handler: () => Promise.resolve({ ok: true }),
   requiresWrites: false,
 };
 
@@ -14,7 +14,7 @@ const writeTool: ToolDefinition = {
   name: 'write_tool',
   description: 'Mutates stuff',
   inputSchema: z.object({ y: z.string() }),
-  handler: async () => ({ ok: true }),
+  handler: () => Promise.resolve({ ok: true }),
   requiresWrites: true,
 };
 
@@ -43,7 +43,7 @@ describe('ToolRegistry', () => {
       name: 'echo',
       description: 'Echoes',
       inputSchema: z.object({ msg: z.string() }),
-      handler: async ({ msg }) => ({ echoed: msg }),
+      handler: ({ msg }) => Promise.resolve({ echoed: msg }),
       requiresWrites: false,
     });
     const result = await r.call('echo', { msg: 'hi' });

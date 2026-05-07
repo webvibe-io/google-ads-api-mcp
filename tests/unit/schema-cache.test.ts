@@ -19,8 +19,9 @@ describe('SchemaCache', () => {
 
   it('describes a resource by name', () => {
     const fields = cache.describeResource('campaign');
+    expect(fields).not.toBeNull();
     expect(fields).toHaveLength(2);
-    expect(fields[0].name).toBe('campaign.id');
+    expect(fields![0].name).toBe('campaign.id');
   });
 
   it('returns null when resource unknown', () => {
