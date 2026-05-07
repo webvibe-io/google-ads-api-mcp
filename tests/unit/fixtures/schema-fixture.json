@@ -1,0 +1,41 @@
+{
+  "$meta": {
+    "api_version": "v24",
+    "synced_at": "2026-05-07T10:00:00Z",
+    "synced_from_customer_id": "1234567890",
+    "field_count": 4
+  },
+  "resources": {
+    "campaign": [
+      {
+        "name": "campaign.id",
+        "category": "ATTRIBUTE",
+        "data_type": "INT64",
+        "selectable": true,
+        "filterable": true,
+        "sortable": true,
+        "is_repeated": false
+      },
+      {
+        "name": "campaign.name",
+        "category": "ATTRIBUTE",
+        "data_type": "STRING",
+        "selectable": true,
+        "filterable": true,
+        "sortable": true,
+        "is_repeated": false
+      }
+    ],
+    "metrics": [
+      {
+        "name": "metrics.clicks",
+        "category": "METRIC",
+        "data_type": "INT64",
+        "selectable": true,
+        "filterable": true,
+        "sortable": true,
+        "is_repeated": false
+      }
+    ]
+  }
+}
