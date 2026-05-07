@@ -1,11 +1,25 @@
-# google-ads-api-mcp
+# @webvibe-io/google-ads-mcp
 
-A Node.js + TypeScript [Model Context Protocol (MCP)](https://modelcontextprotocol.io) server that exposes the full Google Ads API surface to Claude (Code, Desktop) and other MCP clients, built on top of the [`google-ads-api`](https://github.com/Opteo/google-ads-api) (Opteo) client. It supports both read and write operations across the most common Google Ads resources, with two GAQL/mutate escape hatches for advanced cases. Write operations are gated behind a runtime "Danger Zone" toggle and a per-call `dryRun` flag, so by default the server is read-only and safe to run against production accounts.
+MCP (Model Context Protocol) server for the Google Ads API. Read by default, write behind a Danger Zone toggle.
 
-## Status
+> Status: alpha. The MVP supports the top 15 Google Ads resources plus specialized read shortcuts.
 
-Early development — design phase. See repository for progress.
+## Installation
+
+(filled in at the end of MVP)
+
+## Configuration
+
+(filled in at the end of MVP)
+
+## Usage with Claude
+
+(filled in at the end of MVP)
+
+## Danger Zone
+
+(filled in at the end of MVP)
 
 ## License
 
-[MIT](./LICENSE) © WebVibe IO
+MIT — see [LICENSE](./LICENSE).
