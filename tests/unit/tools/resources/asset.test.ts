@@ -1,0 +1,52 @@
+import { describe, it, expect, vi } from 'vitest';
+import { assetTools } from '../../../../src/tools/resources/asset.js';
+
+const queryMock = vi.fn().mockResolvedValue([
+  { asset: { id: '111', name: 'asset 1', type: 'TEXT' } },
+]);
+const updateMock = vi.fn().mockResolvedValue({ results: [{ resource_name: 'customers/1/assets/111' }] });
+const fakeFactory = {
+  get: vi.fn().mockReturnValue({
+    query: queryMock,
+    assets: {
+      update: updateMock,
+      create: vi.fn().mockResolvedValue({ results: [] }),
+      remove: vi.fn().mockResolvedValue({ results: [] }),
+    },
+  }),
+};
+
+describe('assetTools', () => {
+  it('returns one tool named "asset" with requiresWrites=true', () => {
+    const tools = assetTools({ factory: fakeFactory as never });
+    expect(tools).toHaveLength(1);
+    expect(tools[0].name).toBe('asset');
+    expect(tools[0].requiresWrites).toBe(true);
+  });
+
+  it('handles list action via GAQL', async () => {
+    const tools = assetTools({ factory: fakeFactory as never });
+    const result = await tools[0].handler({ action: 'list', customer_id: '1234567890', format: 'json' }) as { success: boolean };
+    expect(result.success).toBe(true);
+    expect(queryMock).toHaveBeenCalled();
+  });
+
+  it('handles update action with dryRun=true by passing validate_only=true', async () => {
+    const tools = assetTools({ factory: fakeFactory as never });
+    await tools[0].handler({
+      action: 'update',
+      customer_id: '1234567890',
+      operations: [{ resource_name: 'customers/1234567890/assets/111', name: 'updated' }],
+      dryRun: true,
+      format: 'json',
+    });
+    expect(updateMock).toHaveBeenCalledWith(
+      expect.arrayContaining([
+        expect.objectContaining({
+          resource_name: 'customers/1234567890/assets/111',
+        }),
+      ]),
+      { validate_only: true, partial_failure: true },
+    );
+  });
+});
