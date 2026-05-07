@@ -7,9 +7,10 @@ import { withDryRun } from '../../helpers/dry-run.js';
 
 const READ_ACTIONS = ['list', 'get'] as const;
 const WRITE_ACTIONS = ['create', 'update', 'remove'] as const;
+const ALL_ACTIONS = [...READ_ACTIONS, ...WRITE_ACTIONS] as const;
 
-const InputSchema = z.object({
-  action: z.enum([...READ_ACTIONS, ...WRITE_ACTIONS]),
+const FullInputSchema = z.object({
+  action: z.enum(ALL_ACTIONS),
   customer_id: z.string().optional(),
   format: z.enum(['json', 'table', 'csv']).default('json'),
   resource_name: z.string().optional(),
@@ -18,10 +19,18 @@ const InputSchema = z.object({
   dryRun: z.boolean().default(true),
 });
 
-type Input = z.infer<typeof InputSchema>;
+type Input = z.infer<typeof FullInputSchema>;
+
+function buildInputSchema(allowWrites: boolean) {
+  if (allowWrites) return FullInputSchema;
+  return FullInputSchema.extend({
+    action: z.enum(READ_ACTIONS),
+  });
+}
 
 interface Deps {
   factory: CustomerFactory;
+  dangerZoneEnableWrites: boolean;
 }
 
 const SELECT_FIELDS = [
@@ -94,17 +103,20 @@ async function handleAction(deps: Deps, input: Input): Promise<unknown> {
 }
 
 export function campaignCriterionTools(deps: Deps): ToolDefinition[] {
+  const inputSchema = buildInputSchema(deps.dangerZoneEnableWrites);
   return [
     {
       name: 'campaign_criterion',
-      description:
-        'Google Ads campaign_criterion resource (campaign-level targeting like locations, languages, negative keywords). ' +
-        'Read actions: list, get. Write actions: create, update, remove (no pause/enable). ' +
-        'Resource names use a composite "<campaign_id>~<criterion_id>" suffix. ' +
-        'Write actions default to dryRun=true (validate_only) — pass dryRun=false to live-execute.',
-      inputSchema: InputSchema,
+      description: deps.dangerZoneEnableWrites
+        ? 'Google Ads campaign_criterion resource (campaign-level targeting like locations, languages, negative keywords). ' +
+          'Read actions: list, get. Write actions: create, update, remove (no pause/enable). ' +
+          'Resource names use a composite "<campaign_id>~<criterion_id>" suffix. ' +
+          'Write actions default to dryRun=true (validate_only) — pass dryRun=false to live-execute.'
+        : 'Google Ads campaign_criterion resource (campaign-level targeting like locations, languages, negative keywords). ' +
+          'Read actions only: list, get. (Write actions are gated behind DANGER_ZONE_ENABLE_WRITES env flag.)',
+      inputSchema,
       handler: (input) => handleAction(deps, input as Input),
-      requiresWrites: true,
+      requiresWrites: false,
     },
   ];
 }

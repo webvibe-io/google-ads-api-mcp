@@ -17,22 +17,22 @@ const fakeFactory = {
 };
 
 describe('recommendationTools', () => {
-  it('returns one tool named "recommendation" with requiresWrites=true', () => {
-    const tools = recommendationTools({ factory: fakeFactory as never });
+  it('returns one tool named "recommendation" with requiresWrites=false', () => {
+    const tools = recommendationTools({ factory: fakeFactory as never, dangerZoneEnableWrites: true });
     expect(tools).toHaveLength(1);
     expect(tools[0].name).toBe('recommendation');
-    expect(tools[0].requiresWrites).toBe(true);
+    expect(tools[0].requiresWrites).toBe(false);
   });
 
   it('handles list action via GAQL', async () => {
-    const tools = recommendationTools({ factory: fakeFactory as never });
+    const tools = recommendationTools({ factory: fakeFactory as never, dangerZoneEnableWrites: true });
     const result = await tools[0].handler({ action: 'list', customer_id: '1234567890', format: 'json' }) as { success: boolean };
     expect(result.success).toBe(true);
     expect(queryMock).toHaveBeenCalled();
   });
 
   it('handles dismiss action with dryRun=true', async () => {
-    const tools = recommendationTools({ factory: fakeFactory as never });
+    const tools = recommendationTools({ factory: fakeFactory as never, dangerZoneEnableWrites: true });
     await tools[0].handler({
       action: 'dismiss',
       customer_id: '1234567890',

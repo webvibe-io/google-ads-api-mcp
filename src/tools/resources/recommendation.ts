@@ -6,9 +6,10 @@ import { formatRows } from '../../helpers/format.js';
 
 const READ_ACTIONS = ['list', 'get'] as const;
 const WRITE_ACTIONS = ['apply', 'dismiss'] as const;
+const ALL_ACTIONS = [...READ_ACTIONS, ...WRITE_ACTIONS] as const;
 
-const InputSchema = z.object({
-  action: z.enum([...READ_ACTIONS, ...WRITE_ACTIONS]),
+const FullInputSchema = z.object({
+  action: z.enum(ALL_ACTIONS),
   customer_id: z.string().optional(),
   format: z.enum(['json', 'table', 'csv']).default('json'),
   resource_name: z.string().optional(),
@@ -17,10 +18,18 @@ const InputSchema = z.object({
   dryRun: z.boolean().default(true),
 });
 
-type Input = z.infer<typeof InputSchema>;
+type Input = z.infer<typeof FullInputSchema>;
+
+function buildInputSchema(allowWrites: boolean) {
+  if (allowWrites) return FullInputSchema;
+  return FullInputSchema.extend({
+    action: z.enum(READ_ACTIONS),
+  });
+}
 
 interface Deps {
   factory: CustomerFactory;
+  dangerZoneEnableWrites: boolean;
 }
 
 const SELECT_FIELDS = [
@@ -98,17 +107,20 @@ async function handleAction(deps: Deps, input: Input): Promise<unknown> {
 }
 
 export function recommendationTools(deps: Deps): ToolDefinition[] {
+  const inputSchema = buildInputSchema(deps.dangerZoneEnableWrites);
   return [
     {
       name: 'recommendation',
-      description:
-        'Google Ads recommendation resource (Google-suggested optimizations). ' +
-        'Read actions: list, get. Special write actions: apply, dismiss (NOT standard CRUD — apply executes the recommendation, dismiss removes it from the suggestions list). ' +
-        'Recommendations are identified by resource_name (not numeric id) and the API does not support validate_only on apply/dismiss; ' +
-        'when dryRun=true the call is short-circuited and logged. Pass dryRun=false to live-execute.',
-      inputSchema: InputSchema,
+      description: deps.dangerZoneEnableWrites
+        ? 'Google Ads recommendation resource (Google-suggested optimizations). ' +
+          'Read actions: list, get. Special write actions: apply, dismiss (NOT standard CRUD — apply executes the recommendation, dismiss removes it from the suggestions list). ' +
+          'Recommendations are identified by resource_name (not numeric id) and the API does not support validate_only on apply/dismiss; ' +
+          'when dryRun=true the call is short-circuited and logged. Pass dryRun=false to live-execute.'
+        : 'Google Ads recommendation resource (Google-suggested optimizations). ' +
+          'Read actions only: list, get. (Write actions apply/dismiss are gated behind DANGER_ZONE_ENABLE_WRITES env flag.)',
+      inputSchema,
       handler: (input) => handleAction(deps, input as Input),
-      requiresWrites: true,
+      requiresWrites: false,
     },
   ];
 }

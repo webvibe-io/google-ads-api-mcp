@@ -64,7 +64,10 @@ const resourceModules = [
   recommendationTools,
 ];
 for (const factoryFn of resourceModules) {
-  for (const tool of factoryFn({ factory })) {
+  for (const tool of factoryFn({
+    factory,
+    dangerZoneEnableWrites: config.dangerZoneEnableWrites,
+  })) {
     registry.register(tool);
   }
 }

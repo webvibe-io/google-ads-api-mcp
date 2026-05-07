@@ -14,6 +14,9 @@ type Input = z.infer<typeof InputSchema>;
 
 interface Deps {
   factory: CustomerFactory;
+  // Accepted for symmetry with other resource tools (the customer resource has no write actions,
+  // so the flag is unused here).
+  dangerZoneEnableWrites?: boolean;
 }
 
 const SELECT_FIELDS = [
