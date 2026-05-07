@@ -12,6 +12,7 @@ export default tseslint.config(
       'eslint.config.mjs',
       'vitest.config.ts',
       'vitest.integration.config.ts',
+      'scripts/copy-assets.mjs',
     ],
   },
   js.configs.recommended,
