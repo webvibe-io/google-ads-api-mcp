@@ -4,9 +4,9 @@
   "description": "MCP server for Google Ads API (Node.js + TypeScript). Read by default, write behind Danger Zone toggle.",
   "license": "MIT",
   "type": "module",
-  "main": "dist/index.js",
+  "main": "dist/src/index.js",
   "bin": {
-    "google-ads-mcp": "dist/index.js"
+    "google-ads-mcp": "dist/src/index.js"
   },
   "files": [
     "dist",
@@ -14,9 +14,9 @@
     "LICENSE"
   ],
   "scripts": {
-    "build": "tsc",
+    "build": "tsc && node scripts/copy-assets.mjs",
     "dev": "tsx watch src/index.ts",
-    "start": "node dist/index.js",
+    "start": "node dist/src/index.js",
     "sync-schema": "tsx scripts/sync-schema.ts",
     "test": "vitest run",
     "test:watch": "vitest",
