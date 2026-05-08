@@ -11,7 +11,6 @@ const fakeFactory = {
     assets: {
       update: updateMock,
       create: vi.fn().mockResolvedValue({ results: [] }),
-      remove: vi.fn().mockResolvedValue({ results: [] }),
     },
   }),
 };

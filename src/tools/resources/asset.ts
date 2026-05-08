@@ -6,7 +6,7 @@ import { formatRows } from '../../helpers/format.js';
 import { withDryRun } from '../../helpers/dry-run.js';
 
 const READ_ACTIONS = ['list', 'get'] as const;
-const WRITE_ACTIONS = ['create', 'update', 'remove'] as const;
+const WRITE_ACTIONS = ['create', 'update'] as const;
 const ALL_ACTIONS = [...READ_ACTIONS, ...WRITE_ACTIONS] as const;
 
 const FullInputSchema = z.object({
@@ -14,7 +14,6 @@ const FullInputSchema = z.object({
   customer_id: z.string().optional(),
   format: z.enum(['json', 'table', 'csv']).default('json'),
   resource_name: z.string().optional(),
-  resource_names: z.array(z.string()).optional(),
   operations: z.array(z.record(z.unknown())).optional(),
   dryRun: z.boolean().default(true),
 });
@@ -78,20 +77,6 @@ async function handleAction(deps: Deps, input: Input): Promise<unknown> {
         const result = await withDryRun(method as never, input.operations, input.dryRun);
         return { success: true, dryRun: input.dryRun, data: result };
       }
-      case 'remove': {
-        if (!input.resource_names || input.resource_names.length === 0) {
-          throw new Error('action=remove requires resource_names[]');
-        }
-        const assetsClient = customer.assets as unknown as {
-          remove: (resourceNames: string[], options: { validate_only: boolean; partial_failure: boolean }) => Promise<unknown>;
-        };
-        const result = await withDryRun(
-          assetsClient.remove.bind(assetsClient) as never,
-          input.resource_names,
-          input.dryRun,
-        );
-        return { success: true, dryRun: input.dryRun, data: result };
-      }
       default:
         throw new Error(`Unsupported action: ${String(input.action)}`);
     }
@@ -107,10 +92,13 @@ export function assetTools(deps: Deps): ToolDefinition[] {
       name: 'asset',
       description: deps.dangerZoneEnableWrites
         ? 'Google Ads asset resource (text, image, YouTube video assets used by ads/campaigns). ' +
-          'Read actions: list, get. Write actions: create, update, remove (no pause/enable). ' +
+          'Read actions: list, get. Write actions: create, update. ' +
+          'Note: Assets cannot be directly deleted via the Asset service in Google Ads API v23 — ' +
+          'they must be unlinked from their parent resource (e.g. asset_group_asset, ad_group_ad_asset, customer_asset). ' +
           'Write actions default to dryRun=true (validate_only) — pass dryRun=false to live-execute.'
         : 'Google Ads asset resource (text, image, YouTube video assets used by ads/campaigns). ' +
-          'Read actions only: list, get. (Write actions are gated behind DANGER_ZONE_ENABLE_WRITES env flag.)',
+          'Read actions only: list, get. (Write actions are gated behind DANGER_ZONE_ENABLE_WRITES env flag.) ' +
+          'Note: Assets cannot be directly deleted; unlink via parent resource instead.',
       inputSchema,
       handler: (input) => handleAction(deps, input as Input),
       requiresWrites: false,
