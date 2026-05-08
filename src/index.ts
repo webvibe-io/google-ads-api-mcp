@@ -1,4 +1,5 @@
 #!/usr/bin/env node
+import { existsSync } from 'node:fs';
 import { config as loadEnv } from 'dotenv';
 import { Server } from '@modelcontextprotocol/sdk/server/index.js';
 import { StdioServerTransport } from '@modelcontextprotocol/sdk/server/stdio.js';
@@ -36,6 +37,10 @@ import { describeResourceTool } from './tools/shortcuts/describe-resource.js';
 import { runGaqlTool } from './tools/escape/run-gaql.js';
 import { runMutateTool } from './tools/escape/run-mutate.js';
 
+// .env.local takes precedence over .env (standard local-override convention)
+if (existsSync('.env.local')) {
+  loadEnv({ path: '.env.local' });
+}
 loadEnv();
 
 const config = loadConfig(process.env);

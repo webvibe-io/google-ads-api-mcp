@@ -1,9 +1,13 @@
-import { writeFileSync, mkdirSync } from 'node:fs';
+import { writeFileSync, mkdirSync, existsSync } from 'node:fs';
 import { dirname, resolve } from 'node:path';
 import { config as loadEnv } from 'dotenv';
 import { loadConfig } from '../src/config.js';
 import { CustomerFactory } from '../src/auth.js';
 
+// .env.local takes precedence over .env (standard local-override convention)
+if (existsSync('.env.local')) {
+  loadEnv({ path: '.env.local' });
+}
 loadEnv();
 
 const config = loadConfig(process.env);
