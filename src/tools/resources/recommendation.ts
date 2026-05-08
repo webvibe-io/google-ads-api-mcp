@@ -43,11 +43,7 @@ const SELECT_FIELDS = [
 ];
 
 const RESOURCE_NAME_RE = /^customers\/\d+\/recommendations\/[\w~]+$/;
-
-interface RecommendationsClient {
-  apply: (operations: { resource_name: string }[]) => Promise<unknown>;
-  dismiss: (operations: { resource_name: string }[]) => Promise<unknown>;
-}
+const CUSTOMER_ID_RE = /^customers\/(\d+)\/recommendations\//;
 
 async function handleAction(deps: Deps, input: Input): Promise<unknown> {
   const customer = deps.factory.get(input.customer_id);
@@ -81,22 +77,40 @@ async function handleAction(deps: Deps, input: Input): Promise<unknown> {
             throw new Error(`Invalid resource_name: "${rn}" does not match recommendations resource_name pattern`);
           }
         }
-        const ops = input.resource_names.map((rn) => ({ resource_name: rn }));
-        const recommendationsClient = customer.recommendations as unknown as RecommendationsClient;
         if (input.dryRun) {
-          // Recommendation apply/dismiss endpoints do not support validate_only —
-          // we still execute the call (the underlying request has no dry-run flag),
-          // but we log a warning so the caller knows dryRun was effectively ignored.
-          console.error(
-            `[recommendation] dryRun=true was passed for action=${input.action}, but RecommendationService does not support validate_only. ` +
-            `The call is being executed live anyway.`,
+          // RecommendationService.applyRecommendation / dismissRecommendation do not
+          // accept a validate_only flag (verified against google-ads-node v23 protos:
+          // IApplyRecommendationRequest / IDismissRecommendationRequest expose only
+          // customer_id, operations, partial_failure). To avoid silent live execution
+          // we refuse the call and ask the caller to opt in explicitly.
+          return {
+            success: false,
+            error: {
+              code: 'DRY_RUN_NOT_SUPPORTED',
+              message:
+                `recommendations.${input.action} does not support validate_only on Google Ads API v23. ` +
+                'To execute live, set dryRun=false explicitly.',
+            },
+          };
+        }
+        const customerId =
+          input.customer_id ?? CUSTOMER_ID_RE.exec(input.resource_names[0])?.[1];
+        if (!customerId) {
+          throw new Error(
+            `Could not determine customer_id for recommendations.${input.action}; ` +
+              'pass customer_id explicitly.',
           );
         }
-        const method = input.action === 'apply'
-          ? recommendationsClient.apply.bind(recommendationsClient)
-          : recommendationsClient.dismiss.bind(recommendationsClient);
-        const result = await method(ops);
-        return { success: true, dryRun: input.dryRun, data: result };
+        const operations = input.resource_names.map((rn) => ({ resource_name: rn }));
+        const request = {
+          customer_id: customerId,
+          operations,
+          partial_failure: true,
+        };
+        const result = input.action === 'apply'
+          ? await customer.recommendations.applyRecommendation(request as never)
+          : await customer.recommendations.dismissRecommendation(request as never);
+        return { success: true, dryRun: false, data: result };
       }
       default:
         throw new Error(`Unsupported action: ${String(input.action)}`);
@@ -114,8 +128,10 @@ export function recommendationTools(deps: Deps): ToolDefinition[] {
       description: deps.dangerZoneEnableWrites
         ? 'Google Ads recommendation resource (Google-suggested optimizations). ' +
           'Read actions: list, get. Special write actions: apply, dismiss (NOT standard CRUD — apply executes the recommendation, dismiss removes it from the suggestions list). ' +
-          'Recommendations are identified by resource_name (not numeric id) and the API does not support validate_only on apply/dismiss; ' +
-          'when dryRun=true the call is short-circuited and logged. Pass dryRun=false to live-execute.'
+          'Recommendations are identified by resource_name (not numeric id). ' +
+          'IMPORTANT: RecommendationService.applyRecommendation / dismissRecommendation do NOT support validate_only on Google Ads API v23. ' +
+          'For safety, this tool refuses to execute when dryRun=true (default) and returns an error with code DRY_RUN_NOT_SUPPORTED — ' +
+          'pass dryRun=false explicitly to opt in to live execution.'
         : 'Google Ads recommendation resource (Google-suggested optimizations). ' +
           'Read actions only: list, get. (Write actions apply/dismiss are gated behind DANGER_ZONE_ENABLE_WRITES env flag.)',
       inputSchema,
