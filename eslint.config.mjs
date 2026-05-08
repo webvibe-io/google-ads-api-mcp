@@ -9,6 +9,7 @@ export default tseslint.config(
       'node_modules/**',
       'src/generated/**',
       'coverage/**',
+      'tmp/**',
       'eslint.config.mjs',
       'vitest.config.ts',
       'vitest.integration.config.ts',
