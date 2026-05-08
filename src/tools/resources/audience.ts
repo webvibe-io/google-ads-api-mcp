@@ -6,7 +6,7 @@ import { formatRows } from '../../helpers/format.js';
 import { withDryRun } from '../../helpers/dry-run.js';
 
 const READ_ACTIONS = ['list', 'get'] as const;
-const WRITE_ACTIONS = ['create', 'update', 'remove'] as const;
+const WRITE_ACTIONS = ['create', 'update'] as const;
 const ALL_ACTIONS = [...READ_ACTIONS, ...WRITE_ACTIONS] as const;
 
 const FullInputSchema = z.object({
@@ -14,7 +14,6 @@ const FullInputSchema = z.object({
   customer_id: z.string().optional(),
   format: z.enum(['json', 'table', 'csv']).default('json'),
   resource_name: z.string().optional(),
-  resource_names: z.array(z.string()).optional(),
   operations: z.array(z.record(z.unknown())).optional(),
   dryRun: z.boolean().default(true),
 });
@@ -75,20 +74,6 @@ async function handleAction(deps: Deps, input: Input): Promise<unknown> {
         const result = await withDryRun(method as never, input.operations, input.dryRun);
         return { success: true, dryRun: input.dryRun, data: result };
       }
-      case 'remove': {
-        if (!input.resource_names || input.resource_names.length === 0) {
-          throw new Error('action=remove requires resource_names[]');
-        }
-        const audiencesClient = customer.audiences as unknown as {
-          remove: (resourceNames: string[], options: { validate_only: boolean; partial_failure: boolean }) => Promise<unknown>;
-        };
-        const result = await withDryRun(
-          audiencesClient.remove.bind(audiencesClient) as never,
-          input.resource_names,
-          input.dryRun,
-        );
-        return { success: true, dryRun: input.dryRun, data: result };
-      }
       default:
         throw new Error(`Unsupported action: ${String(input.action)}`);
     }
@@ -104,10 +89,13 @@ export function audienceTools(deps: Deps): ToolDefinition[] {
       name: 'audience',
       description: deps.dangerZoneEnableWrites
         ? 'Google Ads audience resource (custom audiences for targeting). ' +
-          'Read actions: list, get. Write actions: create, update, remove (no pause/enable). ' +
+          'Read actions: list, get. Write actions: create, update. ' +
+          'Note: The Audience service in Google Ads API v23 does not expose direct removal — ' +
+          'change audience.status (e.g. to REMOVED) via update instead of a delete operation. ' +
           'Write actions default to dryRun=true (validate_only) — pass dryRun=false to live-execute.'
         : 'Google Ads audience resource (custom audiences for targeting). ' +
-          'Read actions only: list, get. (Write actions are gated behind DANGER_ZONE_ENABLE_WRITES env flag.)',
+          'Read actions only: list, get. (Write actions are gated behind DANGER_ZONE_ENABLE_WRITES env flag.) ' +
+          'Note: Audiences cannot be directly deleted; update status to REMOVED instead.',
       inputSchema,
       handler: (input) => handleAction(deps, input as Input),
       requiresWrites: false,
